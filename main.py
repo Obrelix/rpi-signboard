@@ -98,6 +98,13 @@ def run_pi_mode(
 
     logger = logging.getLogger(__name__)
 
+    # Construct the renderer BEFORE RgbMatrixDriver: the Pillow fonts at
+    # /home/obrelix/rpi-signboard/assets/fonts/ are only readable by the
+    # obrelix user (home dir traversal), and RgbMatrixDriver drops this
+    # process from root to the `daemon` user via setuid/setgid when it
+    # initializes. Loading fonts after the drop fails with PermissionError.
+    renderer = SignboardRenderer(config.led_cols, config.led_rows)
+
     driver = RgbMatrixDriver(
         rows=config.led_rows,
         cols=config.led_cols,
@@ -105,7 +112,6 @@ def run_pi_mode(
         brightness=config.led_brightness,
         pwm_lsb_nanoseconds=config.led_pwm_lsb_nanoseconds,
     )
-    renderer = SignboardRenderer(config.led_cols, config.led_rows)
     canvas = driver.create_canvas()
 
     shutdown_flag = False
